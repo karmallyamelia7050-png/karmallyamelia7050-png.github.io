@@ -612,9 +612,9 @@
         
         <div class="read-aloud-banner">
             <span>🔊 For students with visual challenges:</span>
-            <button class="speak-btn" onclick="speakText('intro')">📖 Read This Page</button>
-            <button class="speak-btn" onclick="speakSection('intro')">📖 Read All</button>
+            <button class="speak-btn" onclick="speakCurrentSection()">📖 Read This Page</button>
             <button class="speak-btn" onclick="stopSpeaking()">⏹️ Stop</button>
+            <button class="speak-btn" id="current-section-btn" disabled>📍 Mission Intro</button>
         </div>
         
         <nav>
@@ -1186,12 +1186,27 @@
         </footer>
     </div>
     
-    <script>
+        <script>
+        // Section names for the read-aloud display
+        const sectionNames = {
+            'intro': '📍 Mission Intro',
+            'groups': '📍 Team Roles',
+            'demo': '📍 Teacher Demo',
+            'safety': '📍 Safety First',
+            'experiment': '📍 The Experiment',
+            'data': '📍 Data Recording',
+            'supports': '📍 Supports'
+        };
+        
         function showSection(sectionId) {
             document.querySelectorAll('.section').forEach(section => {
                 section.classList.remove('active');
             });
             document.getElementById(sectionId).classList.add('active');
+            
+            // Update the current section display button
+            document.getElementById('current-section-btn').textContent = sectionNames[sectionId];
+            
             window.scrollTo(0, 0);
         }
         
@@ -1233,29 +1248,48 @@
         let speechSynthesis = window.speechSynthesis;
         let currentUtterance = null;
         
-        function speakText(sectionId) {
+        function speakCurrentSection() {
+            // Stop any currently playing speech
             if (speechSynthesis.speaking) {
                 speechSynthesis.cancel();
             }
             
-            const section = document.getElementById(sectionId);
-            const text = section.innerText;
+            // Find the currently active section
+            const activeSection = document.querySelector('.section.active');
             
-            currentUtterance = new SpeechSynthesisUtterance(text);
-            currentUtterance.rate = 0.9;
-            currentUtterance.pitch = 1;
-            
-            speechSynthesis.speak(currentUtterance);
-        }
-        
-        function speakSection(sectionId) {
-            speakText(sectionId);
+            if (activeSection) {
+                // Get the text content from the active section
+                const text = activeSection.innerText;
+                
+                // Create a new speech utterance
+                currentUtterance = new SpeechSynthesisUtterance(text);
+                currentUtterance.rate = 0.85; // Slightly slower for better comprehension
+                currentUtterance.pitch = 1;
+                currentUtterance.volume = 1;
+                
+                // Try to find a good voice (prefer English voices)
+                const voices = speechSynthesis.getVoices();
+                const englishVoice = voices.find(v => v.lang.startsWith('en'));
+                if (englishVoice) {
+                    currentUtterance.voice = englishVoice;
+                }
+                
+                // Speak the text
+                speechSynthesis.speak(currentUtterance);
+            }
         }
         
         function stopSpeaking() {
             if (speechSynthesis.speaking) {
                 speechSynthesis.cancel();
             }
+        }
+        
+        // Preload voices (some browsers need this)
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = function() {
+                // Voices are ready
+            };
         }
     </script>
 </body>
